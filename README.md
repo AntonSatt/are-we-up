@@ -168,7 +168,7 @@ cp rules.d/private.yml.example rules.d/private.yml   # then edit
 
 Configure in `.env`:
 
-**Discord** — set `DISCORD_WEBHOOK_URL`. Alerts are sent via a built-in bridge service that translates Alertmanager alerts into Discord embeds. Optionally set `DISCORD_MENTION_USER_ID` to get pinged on firing critical alerts (enable Developer Mode in Discord, right-click your name, Copy User ID).
+**Discord** — set `DISCORD_WEBHOOK_URL`. Alerts are sent via a built-in bridge service that translates Alertmanager alerts into Discord embeds. They show up as `are-we-up` in Discord, whatever the webhook itself is named. Optionally set `DISCORD_MENTION_USER_ID` to get pinged on firing critical alerts (enable Developer Mode in Discord, right-click your name, Copy User ID).
 
 To add other notification channels, edit `alertmanager/alertmanager.yml` and add the corresponding receivers (Slack, email, generic webhook, etc). See the [Alertmanager documentation](https://prometheus.io/docs/alerting/latest/configuration/) for receiver configuration.
 

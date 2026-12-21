@@ -13,8 +13,13 @@ DISCORD_MENTION_USER_ID = os.environ.get("DISCORD_MENTION_USER_ID", "")
 MAX_EMBEDS = 10
 
 
+BOT_NAME = "are-we-up"
+
+
 def send(content, embeds):
-    payload = json.dumps({"content": content, "embeds": embeds}).encode()
+    # Without a username Discord shows the webhook's default name ("Spidey
+    # Bot"), which hides which system sent the message.
+    payload = json.dumps({"username": BOT_NAME, "content": content, "embeds": embeds}).encode()
     req = urllib.request.Request(
         DISCORD_WEBHOOK,
         data=payload,
