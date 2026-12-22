@@ -5,7 +5,7 @@
     "github>AntonSatt/renovate-config"
   ],
   "prBodyNotes": [
-    "Merging does not deploy. On the monitoring host: back up the volumes (README, Versions and Upgrades), then `git pull && docker compose pull && docker compose up -d --build`."
+    "Merging does not deploy. Afterwards, run `scripts/rollout.sh` in the private repository that holds the server settings, or upgrade by hand as described in the README (Versions and Upgrades)."
   ],
   "packageRules": [
     {

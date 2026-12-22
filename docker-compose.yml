@@ -1,3 +1,11 @@
+# A service counts as up only when it answers, so `docker compose up --wait`
+# tells whether an upgrade worked. cAdvisor's image brings its own check.
+x-healthcheck: &healthcheck
+  interval: 15s
+  timeout: 5s
+  retries: 4
+  start_period: 2m
+
 services:
   prometheus:
     image: prom/prometheus:v3.15.1
@@ -18,6 +26,9 @@ services:
       - "--config.auto-reload"
       - "--storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-400d}"
       - "--web.enable-lifecycle"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
     networks:
       - monitoring
 
@@ -37,6 +48,9 @@ services:
       - grafana-data:/var/lib/grafana
     depends_on:
       - prometheus
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
     networks:
       - monitoring
 
@@ -62,6 +76,9 @@ services:
       - GENERIC_WEBHOOK_URL=${GENERIC_WEBHOOK_URL:-}
     depends_on:
       - discord-bridge
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9093/-/ready"]
     networks:
       - monitoring
 
@@ -72,6 +89,9 @@ services:
     environment:
       - DISCORD_WEBHOOK=${DISCORD_WEBHOOK_URL}
       - DISCORD_MENTION_USER_ID=${DISCORD_MENTION_USER_ID:-}
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "nc", "-z", "127.0.0.1", "9094"]
     networks:
       - monitoring
 
@@ -86,6 +106,9 @@ services:
     command:
       - "--config.file=/config/blackbox.yml"
       - "--config.enable-auto-reload"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9115/-/healthy"]
     networks:
       - monitoring
 
@@ -104,6 +127,9 @@ services:
       - "--path.sysfs=/host/sys"
       - "--path.rootfs=/rootfs"
       - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9100/"]
     networks:
       - monitoring
 
