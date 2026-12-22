@@ -240,11 +240,12 @@ docker run --rm -v are-we-up_prometheus-data:/src:ro -v "$PWD":/dst alpine \
   tar czf /dst/prometheus-data.tgz -C /src .
 docker run --rm -v are-we-up_grafana-data:/src:ro -v "$PWD":/dst alpine \
   tar czf /dst/grafana-data.tgz -C /src .
-docker compose pull && docker compose up -d
+docker compose pull --ignore-buildable && docker compose up -d --build --wait
 ```
 
-Grafana migrates its database on a major upgrade and cannot go back, so the
-Grafana backup is the rollback path.
+Every service has a health check, so `--wait` fails if the new version does not
+come up. Grafana migrates its database on a major upgrade and cannot go back, so
+the Grafana backup is the rollback path.
 
 ## Stopping
 
