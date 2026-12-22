@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Shared update policy, plus what only applies to this repository.",
+  "extends": [
+    "github>AntonSatt/renovate-config"
+  ],
+  "prBodyNotes": [
+    "Merging does not deploy. On the monitoring host: back up the volumes (README, Versions and Upgrades), then `git pull && docker compose pull && docker compose up -d --build`."
+  ],
+  "packageRules": [
+    {
+      "description": "cAdvisor: ghcr.io has no release timestamps, so versions come from the GitHub releases.",
+      "matchPackageNames": [
+        "ghcr.io/google/cadvisor"
+      ],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "google/cadvisor",
+      "extractVersion": "^v(?<version>.+)$"
+    }
+  ]
+}

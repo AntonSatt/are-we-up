@@ -108,7 +108,7 @@ services:
       - monitoring
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    image: ghcr.io/google/cadvisor:0.55.1
     container_name: are-we-up-cadvisor
     restart: unless-stopped
     ports:
