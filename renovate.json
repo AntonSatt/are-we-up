@@ -5,17 +5,21 @@
     "github>AntonSatt/renovate-config"
   ],
   "prBodyNotes": [
-    "Merging does not deploy. Afterwards, run `scripts/rollout.sh` in the private repository that holds the server settings, or upgrade by hand as described in the README (Versions and Upgrades)."
+    "Merging does not deploy. Afterwards, run `rollout` in the private repository that holds the server settings, or upgrade by hand as described in the README (Versions and Upgrades)."
   ],
   "packageRules": [
     {
-      "description": "cAdvisor: ghcr.io has no release timestamps, so versions come from the GitHub releases.",
+      "description": [
+        "cAdvisor: ghcr.io has no release timestamps, so versions come from the GitHub releases.",
+        "Versions from 0.56 need Docker 25 on the host. Remove allowedVersions when every host has it."
+      ],
       "matchPackageNames": [
         "ghcr.io/google/cadvisor"
       ],
       "overrideDatasource": "github-releases",
       "overridePackageName": "google/cadvisor",
-      "extractVersion": "^v(?<version>.+)$"
+      "extractVersion": "^v(?<version>.+)$",
+      "allowedVersions": "<0.56"
     }
   ]
 }
