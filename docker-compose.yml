@@ -8,7 +8,7 @@ x-healthcheck: &healthcheck
 
 services:
   prometheus:
-    image: prom/prometheus:v3.15.1
+    image: prom/prometheus:v3.17.0
     container_name: are-we-up-prometheus
     restart: unless-stopped
     ports:
@@ -33,7 +33,7 @@ services:
       - monitoring
 
   grafana:
-    image: grafana/grafana:13.2.8
+    image: grafana/grafana:13.4.0
     container_name: are-we-up-grafana
     restart: unless-stopped
     ports:
@@ -96,7 +96,7 @@ services:
       - monitoring
 
   blackbox-exporter:
-    image: prom/blackbox-exporter:v0.28.0
+    image: prom/blackbox-exporter:v0.30.0
     container_name: are-we-up-blackbox
     restart: unless-stopped
     ports:
@@ -113,7 +113,7 @@ services:
       - monitoring
 
   node-exporter:
-    image: prom/node-exporter:v1.12.1
+    image: prom/node-exporter:v1.13.1
     container_name: are-we-up-node-exporter
     restart: unless-stopped
     ports:

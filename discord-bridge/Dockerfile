@@ -1,4 +1,4 @@
-FROM python:3.12.16-alpine3.25
+FROM python:3.15.2-alpine3.25
 WORKDIR /app
 COPY bridge.py .
 EXPOSE 9094
