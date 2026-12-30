@@ -66,6 +66,21 @@
     module: http_2xx
     slo: "99.9"
 
+- targets:
+    - https://wdyal.antonsatt.com
+  labels:
+    name: Where does your app live
+    module: http_2xx
+    slo: "99"
+
+# Not the start page: a visitor counter there must not count the probes.
+- targets:
+    - https://spel.antonsatt.com/healthz
+  labels:
+    name: Games
+    module: http_2xx
+    slo: "99"
+
 # --- TCP Services ---
 # - targets:
 #     - your-db-host:5432
