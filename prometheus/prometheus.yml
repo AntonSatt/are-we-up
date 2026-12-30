@@ -112,6 +112,18 @@ scrape_configs:
       - targets:
           - node-exporter:9100
 
+  # --- Node Exporters on other hosts (targets.d/node-exporters/*.yml, gitignored) ---
+  # A folder of their own, because blackbox-private reads every file in targets.d/.
+  # The alerts for memory, disk and a missing target cover these hosts as well.
+  - job_name: node-exporter-private
+    file_sd_configs:
+      - files:
+          - /etc/are-we-up/targets.d/node-exporters/*.yml
+        refresh_interval: 30s
+    relabel_configs:
+      - source_labels: [name]
+        target_label: instance
+
   # --- cAdvisor (container metrics) ---
   - job_name: cadvisor
     static_configs:

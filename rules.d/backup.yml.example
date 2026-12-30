@@ -1,0 +1,87 @@
+# Alerts for a nightly backup that another host fetches with restic: copy to
+# rules.d/backup.yml. The host publishes these through its Node Exporter (textfile
+# collector), see targets.d/node-exporters/:
+#
+#   oracle_backup_last_success_timestamp_seconds{server}  newest complete copy
+#   oracle_backup_reach_home{server}   1 if the server can reach the home network
+#   oracle_backup_dns{server}          0 if the DNS records did not come along
+#   oracle_backup_repository_bytes     size of all copies
+#   oracle_backup_check_ok, oracle_backup_check_timestamp_seconds   restic check
+
+groups:
+  - name: backup-alerts
+    rules:
+      - alert: BackupTooOld
+        expr: time() - oracle_backup_last_success_timestamp_seconds > 36 * 3600
+        labels:
+          severity: critical
+        annotations:
+          summary: "No new backup of {{ $labels.server }}"
+          description: "The newest complete copy of {{ $labels.server }} is {{ $value | humanizeDuration }} old (limit: 36h)."
+
+      # A value that is gone never compares as too old, so it needs its own rule, with
+      # every server by name. An hour, so that a restart is not an alert.
+      - alert: BackupMissing
+        expr: |
+          absent(oracle_backup_last_success_timestamp_seconds{server="oracle-1"})
+            or absent(oracle_backup_last_success_timestamp_seconds{server="oracle-2"})
+        for: 1h
+        labels:
+          severity: critical
+        annotations:
+          summary: "No backup of {{ $labels.server }} is reported"
+          description: "There is no complete copy of {{ $labels.server }}, or the backup server does not answer."
+
+      - alert: BackupServerReachesHome
+        expr: oracle_backup_reach_home == 1
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.server }} can reach the home network"
+          description: "{{ $labels.server }} opened a connection to SSH at home. The tailnet policy should stop it."
+
+      - alert: BackupWithoutDNS
+        expr: oracle_backup_dns == 0
+        for: 25h
+        labels:
+          severity: warning
+        annotations:
+          summary: "The DNS records are not in the backup of {{ $labels.server }}"
+          description: "Two nights in a row. The API token may have expired."
+
+      - alert: BackupRepositoryLarge
+        expr: oracle_backup_repository_bytes > 20e9
+        labels:
+          severity: warning
+        annotations:
+          summary: "The backups take {{ $value | humanize1024 }}B"
+          description: "More than 20 GB. Something new and large is included, or the old copies are not removed."
+
+      # Only the host with the backups: others may have small disks.
+      - alert: BackupDiskSpaceLow
+        expr: node_filesystem_avail_bytes{mountpoint="/"} < 30e9 and on(instance) oracle_backup_repository_bytes
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Little disk space left for backups on {{ $labels.instance }}"
+          description: "{{ $value | humanize1024 }}B left (limit: 30 GB)."
+
+      - alert: BackupCheckFailed
+        expr: oracle_backup_check_ok == 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "The backups may be damaged"
+          description: "restic check failed on {{ $labels.instance }}. Read the journal there before the next night."
+
+      - alert: BackupCheckTooOld
+        expr: |
+          time() - oracle_backup_check_timestamp_seconds > 9 * 86400
+            or absent(oracle_backup_check_timestamp_seconds)
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "The backups have not been checked for 9 days"
+          description: "restic check should run once a week."

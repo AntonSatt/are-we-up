@@ -1,0 +1,124 @@
+# Tests for rules.d/backup.yml.example and for the alerts that cover every host:
+#   docker run --rm -v "$PWD:/repo" -w /repo/tests --entrypoint promtool \
+#     prom/prometheus:v3.17.0 test rules backup-rules.yml
+# Time starts at 0, so a timestamp of 0 is a copy made when the test starts.
+rule_files:
+  - ../rules.d/backup.yml.example
+  - ../prometheus/alert-rules.yml
+evaluation_interval: 5m
+
+tests:
+  - name: all is well, also on another host with a small disk
+    interval: 5m
+    input_series:
+      - series: 'oracle_backup_last_success_timestamp_seconds{server="oracle-1",instance="b"}'
+        values: '0x500'
+      - series: 'oracle_backup_last_success_timestamp_seconds{server="oracle-2",instance="b"}'
+        values: '0x500'
+      - series: 'oracle_backup_reach_home{server="oracle-1",instance="b"}'
+        values: '0x500'
+      - series: 'oracle_backup_dns{server="oracle-1",instance="b"}'
+        values: '1x500'
+      - series: 'oracle_backup_repository_bytes{instance="b"}'
+        values: '8e9x500'
+      - series: 'oracle_backup_check_ok{instance="b"}'
+        values: '1x500'
+      - series: 'oracle_backup_check_timestamp_seconds{instance="b"}'
+        values: '0x500'
+      - series: 'node_filesystem_avail_bytes{mountpoint="/",instance="b"}'
+        values: '130e9x500'
+      - series: 'node_filesystem_avail_bytes{mountpoint="/",instance="small"}'
+        values: '13e9x500'
+    alert_rule_test:
+      - {eval_time: 35h, alertname: BackupTooOld}
+      - {eval_time: 35h, alertname: BackupMissing}
+      - {eval_time: 35h, alertname: BackupServerReachesHome}
+      - {eval_time: 35h, alertname: BackupWithoutDNS}
+      - {eval_time: 35h, alertname: BackupRepositoryLarge}
+      - {eval_time: 35h, alertname: BackupDiskSpaceLow}
+      - {eval_time: 35h, alertname: BackupCheckFailed}
+      - {eval_time: 35h, alertname: BackupCheckTooOld}
+
+  - name: everything is wrong, but one server still has a new copy
+    interval: 5m
+    input_series:
+      - series: 'oracle_backup_last_success_timestamp_seconds{server="oracle-1",instance="b"}'
+        values: '0x3000'
+      - series: 'oracle_backup_last_success_timestamp_seconds{server="oracle-2",instance="b"}'
+        values: '0+300x3000'
+      - series: 'oracle_backup_reach_home{server="oracle-2",instance="b"}'
+        values: '1x3000'
+      - series: 'oracle_backup_dns{server="oracle-1",instance="b"}'
+        values: '0x3000'
+      - series: 'oracle_backup_repository_bytes{instance="b"}'
+        values: '21e9x3000'
+      - series: 'oracle_backup_check_ok{instance="b"}'
+        values: '0x3000'
+      - series: 'oracle_backup_check_timestamp_seconds{instance="b"}'
+        values: '0x3000'
+      - series: 'node_filesystem_avail_bytes{mountpoint="/",instance="b"}'
+        values: '29e9x3000'
+    promql_expr_test:
+      - expr: count by (alertname, server, severity) (ALERTS{alertstate="firing"})
+        eval_time: 37h
+        exp_samples:
+          - {labels: '{alertname="BackupTooOld", server="oracle-1", severity="critical"}', value: 1}
+          - {labels: '{alertname="BackupServerReachesHome", server="oracle-2", severity="critical"}', value: 1}
+          - {labels: '{alertname="BackupWithoutDNS", server="oracle-1", severity="warning"}', value: 1}
+          - {labels: '{alertname="BackupRepositoryLarge", severity="warning"}', value: 1}
+          - {labels: '{alertname="BackupDiskSpaceLow", severity="warning"}', value: 1}
+          - {labels: '{alertname="BackupCheckFailed", severity="critical"}', value: 1}
+    alert_rule_test:
+      - {eval_time: 215h, alertname: BackupCheckTooOld}
+      - eval_time: 218h
+        alertname: BackupCheckTooOld
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: b}
+            exp_annotations:
+              summary: "The backups have not been checked for 9 days"
+              description: "restic check should run once a week."
+
+  - name: the values disappear, one server first and then the whole host
+    interval: 5m
+    input_series:
+      - series: 'oracle_backup_last_success_timestamp_seconds{server="oracle-1",instance="b"}'
+        values: '0x24 stale'
+      - series: 'oracle_backup_last_success_timestamp_seconds{server="oracle-2",instance="b"}'
+        values: '0x60 stale'
+      - series: 'oracle_backup_check_timestamp_seconds{instance="b"}'
+        values: '0x60 stale'
+    promql_expr_test:
+      - expr: count by (alertname, server) (ALERTS{alertstate="firing"})
+        eval_time: 2h50m
+        exp_samples: []
+      - expr: count by (alertname, server) (ALERTS{alertstate="firing"})
+        eval_time: 4h
+        exp_samples:
+          - {labels: '{alertname="BackupMissing", server="oracle-1"}', value: 1}
+      - expr: count by (alertname, server) (ALERTS{alertstate="firing"})
+        eval_time: 7h
+        exp_samples:
+          - {labels: '{alertname="BackupMissing", server="oracle-1"}', value: 1}
+          - {labels: '{alertname="BackupMissing", server="oracle-2"}', value: 1}
+          - {labels: '{alertname="BackupCheckTooOld"}', value: 1}
+
+  - name: the alerts for memory, disk and a missing target cover other hosts
+    interval: 1m
+    input_series:
+      - series: 'node_memory_MemAvailable_bytes{job="node-exporter-private",instance="b"}'
+        values: '1x30'
+      - series: 'node_memory_MemTotal_bytes{job="node-exporter-private",instance="b"}'
+        values: '10x30'
+      - series: 'node_filesystem_avail_bytes{job="node-exporter-private",instance="b",mountpoint="/",fstype="ext4"}'
+        values: '1x30'
+      - series: 'node_filesystem_size_bytes{job="node-exporter-private",instance="b",mountpoint="/",fstype="ext4"}'
+        values: '10x30'
+      - series: 'up{job="node-exporter-private",instance="b"}'
+        values: '0x30'
+    promql_expr_test:
+      - expr: count by (alertname, instance) (ALERTS{alertstate="firing",instance="b",alertname!~"Backup.*"})
+        eval_time: 20m
+        exp_samples:
+          - {labels: '{alertname="HighMemoryUsage", instance="b"}', value: 1}
+          - {labels: '{alertname="DiskSpaceLow", instance="b"}', value: 1}
+          - {labels: '{alertname="PrometheusTargetMissing", instance="b"}', value: 1}
