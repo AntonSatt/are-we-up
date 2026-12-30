@@ -1,0 +1,8 @@
+# Node Exporters on other hosts: copy to private.yml in this folder (any *.yml here
+# is loaded). Real *.yml files are gitignored, so internal addresses never end up in
+# a public repo. Scraped as job "node-exporter-private".
+
+- targets:
+    - 192.0.2.20:9100
+  labels:
+    name: Backup server

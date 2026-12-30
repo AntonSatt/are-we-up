@@ -87,6 +87,13 @@ Uptime Overview switches between *All*, *Public* and *Private*.
 cp targets.d/private.yml.example targets.d/private.yml   # then edit
 ```
 
+### Other Hosts
+
+Run a Node Exporter on another host and list it in `targets.d/node-exporters/` (also
+gitignored, see `private.yml.example` there). It is scraped as job
+`node-exporter-private`, and the alerts for CPU, memory, disk and a missing target cover
+it. The System Overview still shows only the host that runs this stack.
+
 ### Available Modules
 
 | Module           | Description                              |
@@ -164,6 +171,14 @@ private targets go in `rules.d/*.yml` (gitignored like `targets.d/`):
 cp rules.d/private.yml.example rules.d/private.yml   # then edit
 ```
 
+`rules.d/backup.yml.example` has alerts for a nightly backup on another host: too old,
+missing, too large or damaged. Its tests are in `tests/`:
+
+```bash
+docker run --rm -v "$PWD:/repo" -w /repo/tests --entrypoint promtool \
+  prom/prometheus:v3.17.0 test rules backup-rules.yml
+```
+
 ### Notification Channels
 
 Configure in `.env`:
@@ -197,7 +212,8 @@ are-we-up/
 ├── docker-compose.yml           # Stack orchestration
 ├── .env.example                 # Environment variable template
 ├── targets.d/                   # Private targets, gitignored (*.yml)
-├── rules.d/                     # Private alert tiers, gitignored (*.yml)
+├── rules.d/                     # Private alert tiers and rules, gitignored (*.yml)
+├── tests/                       # promtool tests for the rules
 ├── prometheus/
 │   ├── targets.yml              # Your monitoring targets (public)
 │   ├── prometheus.yml           # Prometheus configuration
